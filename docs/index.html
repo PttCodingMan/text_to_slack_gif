@@ -239,7 +239,8 @@
   </footer>
 </main>
 
-<script type="module">
+<!-- Rocket Loader 會改寫 type，若它被擋掉，整個產生器就不會執行 -->
+<script type="module" data-cfasync="false">
 import { GIFEncoder, quantize, applyPalette } from 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js';
 
 const STRINGS = {
@@ -297,7 +298,9 @@ function setLang(code) {
   for (const b of lang.children) b.setAttribute('aria-pressed', b.value === code);
 }
 lang.addEventListener('click', e => { if (e.target.value) setLang(e.target.value); });
-setLang(localStorage.getItem('lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en'));
+// localStorage 是整個 codingman.cc 共用的，'lang' 可能被別的頁面寫成這裡不支援的值
+const storedLang = localStorage.getItem('lang');
+setLang(Object.hasOwn(STRINGS, storedLang) ? storedLang : (navigator.language.startsWith('zh') ? 'zh' : 'en'));
 
 const IMAGE_SIZE = 50;
 const SLACK_LIMIT = 128 * 1024;
