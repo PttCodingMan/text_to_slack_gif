@@ -32,16 +32,16 @@
   h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
   header p { margin: .35rem 0 0; color: var(--fg-dim); font-size: .9rem; }
 
-  .lang { display: flex; flex: none; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-  .lang button {
+  .seg { display: flex; flex: none; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button {
     min-width: 44px; min-height: 36px; padding: 0 .6rem;
     background: var(--muted); color: var(--fg-dim);
     border: 0; font: 500 .85rem/1 Inter, system-ui, sans-serif; cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease;
   }
-  .lang button:hover { color: var(--fg); }
-  .lang button[aria-pressed="true"] { background: var(--accent); color: #052e16; }
-  .lang button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .seg button:hover { color: var(--fg); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #052e16; }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
   .card {
     background: var(--surface);
@@ -124,6 +124,9 @@
   .meta dd { margin: 0; font-variant-numeric: tabular-nums; }
   .meta dd.over { color: var(--danger); }
 
+  .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+  .actions .seg button { min-height: 44px; }
+  .meta > .hint { margin: 0; }
   a.button {
     display: inline-flex; align-items: center; gap: .5rem;
     min-height: 44px; padding: 0 1.1rem;
@@ -159,7 +162,7 @@
       <h1>text to slack gif</h1>
       <p data-i18n="subtitle"></p>
     </div>
-    <div class="lang" id="lang">
+    <div class="seg" id="lang">
       <button type="button" value="zh" aria-pressed="false">中</button>
       <button type="button" value="en" aria-pressed="false">EN</button>
     </div>
@@ -223,10 +226,17 @@
         <dt data-i18n="count"></dt><dd id="count">–</dd>
         <dt data-i18n="size"></dt><dd id="size">–</dd>
       </dl>
-      <a class="button" id="download" download="output.gif">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span data-i18n="download"></span>
-      </a>
+      <div class="actions">
+        <div class="seg" id="format" role="group" data-i18n-label="format">
+          <button type="button" value="gif" aria-pressed="true">GIF</button>
+          <button type="button" value="png" aria-pressed="false">PNG</button>
+        </div>
+        <a class="button" id="download" download="output.gif">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="downloadLabel" data-i18n="downloadGif"></span>
+        </a>
+      </div>
+      <p class="hint" id="formatHint" data-i18n="formatHintGif"></p>
     </div>
   </section>
 
@@ -242,6 +252,7 @@
 <!-- Rocket Loader 會改寫 type，若它被擋掉，整個產生器就不會執行 -->
 <script type="module" data-cfasync="false">
 import { GIFEncoder, quantize, applyPalette } from 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js';
+import { zlibSync } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
 
 const STRINGS = {
   zh: {
@@ -262,7 +273,9 @@ const STRINGS = {
     flashNone: '不閃', flashBlink: '閃字（顏色互換）', flashRainbow: '背景換色',
     flashDelay: '閃爍間隔 (ms)', flashDelayHint: '每隔幾毫秒換一次色，和 Delay 分開算，最短 20。',
     dim: '尺寸', count: '張數', size: '檔案',
-    download: '下載 output.gif', previewAlt: 'GIF 預覽',
+    downloadGif: '下載 output.gif', downloadPng: '下載 output.png', previewAlt: '預覽', format: '檔案格式',
+    formatHintGif: 'Slack emoji 用 GIF 就好。',
+    formatHintPng: '會動的 PNG（APNG），給只收 .png 的地方用；不支援 APNG 的地方只會顯示第一張。',
     footer: 'Slack 自訂 emoji 上限 128 KB。字體用瀏覽器內建的，跟 CLI 版可能略有差異。',
   },
   en: {
@@ -283,7 +296,9 @@ const STRINGS = {
     flashNone: 'None', flashBlink: 'Blink (swap colors)', flashRainbow: 'Color cycle',
     flashDelay: 'Flash interval (ms)', flashDelayHint: 'How often the color changes, separate from Delay; at least 20.',
     dim: 'Size', count: 'Frames', size: 'File',
-    download: 'Download output.gif', previewAlt: 'GIF preview',
+    downloadGif: 'Download output.gif', downloadPng: 'Download output.png', previewAlt: 'Preview', format: 'File format',
+    formatHintGif: 'GIF is what Slack emoji wants.',
+    formatHintPng: 'An animated PNG (APNG), for places that only take .png. Where APNG is not supported, only the first frame shows.',
     footer: 'Slack caps custom emoji at 128 KB. Fonts come from your browser, so results may differ slightly from the CLI.',
   },
 };
@@ -295,6 +310,7 @@ function setLang(code) {
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t[el.dataset.i18n];
   for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = t[el.dataset.i18nPh];
   for (const el of document.querySelectorAll('[data-i18n-alt]')) el.alt = t[el.dataset.i18nAlt];
+  for (const el of document.querySelectorAll('[data-i18n-label]')) el.setAttribute('aria-label', t[el.dataset.i18nLabel]);
   for (const b of lang.children) b.setAttribute('aria-pressed', b.value === code);
 }
 lang.addEventListener('click', e => { if (e.target.value) setLang(e.target.value); });
@@ -396,19 +412,92 @@ function renderFrames({ text, frame, width, bg, fg, delay = 100, flash = 'none',
   });
 }
 
-function encodeGif(frames, perFramePalette = false) {
-  const gif = GIFEncoder();
+// Reduces each frame to palette indices, shared by the GIF and PNG encoders so both look the same.
+function quantizeFrames(frames, perFramePalette) {
   const { width, height } = frames[0];
   let palette;
-  for (const c of frames) {
+  return frames.map(c => {
     const data = c.getContext('2d').getImageData(0, 0, width, height).data;
     // ponytail: 32 colours is plenty for anti-aliased 2-tone text and keeps us under Slack's 128 KB.
     // Rainbow frames each have a different background colour, so they get their own palette.
     if (!palette || perFramePalette) palette = quantize(data, 32);
-    gif.writeFrame(applyPalette(data, palette), width, height, { palette, delay: c.delay, repeat: 0 });
+    return { index: applyPalette(data, palette), palette, delay: c.delay };
+  });
+}
+
+function encodeGif(frames, perFramePalette = false) {
+  const gif = GIFEncoder();
+  const { width, height } = frames[0];
+  for (const { index, palette, delay } of quantizeFrames(frames, perFramePalette)) {
+    gif.writeFrame(index, width, height, { palette, delay, repeat: 0 });
   }
   gif.finish();
   return new Blob([gif.bytes()], { type: 'image/gif' });
+}
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n >>> 0;
+});
+function crc32(bytes) {
+  let c = ~0;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 255] ^ (c >>> 8);
+  return ~c >>> 0;
+}
+
+// Animated PNG (APNG): browsers animate it, and it passes services that only accept .png.
+function encodePng(frames, perFramePalette = false) {
+  const { width: w, height: h } = frames[0];
+  const quantized = quantizeFrames(frames, perFramePalette);
+  // APNG has one palette for every frame; when the frames' palettes don't fit in 256 colors, store RGB instead
+  const colors = new Map();
+  for (const { palette } of quantized) {
+    for (const [r, g, b] of palette) {
+      const key = (r << 16) | (g << 8) | b;
+      if (!colors.has(key)) colors.set(key, colors.size);
+    }
+  }
+  const indexed = colors.size <= 256;
+  const bpp = indexed ? 1 : 3;
+
+  const parts = [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10)];
+  const u32 = (...ns) => ns.flatMap(n => [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]);
+  const u16 = n => [n >>> 8, n & 255];
+  const chunk = (type, data) => {
+    const body = new Uint8Array(4 + data.length);
+    body.set([...type].map(ch => ch.charCodeAt(0)));
+    body.set(data, 4);
+    parts.push(Uint8Array.from(u32(data.length)), body, Uint8Array.from(u32(crc32(body))));
+  };
+
+  // 8-bit depth, color type 3 (palette) or 2 (RGB)
+  chunk('IHDR', [...u32(w, h), 8, indexed ? 3 : 2, 0, 0, 0]);
+  if (indexed) chunk('PLTE', [...colors.keys()].flatMap(k => [k >>> 16, (k >>> 8) & 255, k & 255]));
+  // frame count, then 0 = loop forever
+  chunk('acTL', u32(quantized.length, 0));
+
+  let seq = 0;
+  quantized.forEach(({ index, palette, delay }, f) => {
+    const toGlobal = palette.map(([r, g, b]) => colors.get((r << 16) | (g << 8) | b));
+    // each row starts with filter type 0 (none)
+    const raw = new Uint8Array(h * (w * bpp + 1));
+    let o = 0;
+    for (let y = 0; y < h; y++) {
+      raw[o++] = 0;
+      for (let x = 0; x < w; x++) {
+        const p = index[y * w + x];
+        if (indexed) raw[o++] = toGlobal[p];
+        else { raw.set(palette[p].slice(0, 3), o); o += 3; }
+      }
+    }
+    // full-size frame at 0,0; delay in ms; dispose none, blend source
+    chunk('fcTL', [...u32(seq++, w, h, 0, 0), ...u16(delay), ...u16(1000), 0, 0]);
+    const data = zlibSync(raw, { level: 9 });
+    if (f === 0) chunk('IDAT', data);
+    else chunk('fdAT', [...u32(seq++), ...data]);
+  });
+  chunk('IEND', []);
+  return new Blob(parts, { type: 'image/png' });
 }
 
 // The form controls that make up a style; text is handled separately so presets keep what the user typed.
@@ -461,7 +550,7 @@ function resolveColors(s) {
 }
 
 // Returns { frames, blob, invalid } for a text + style; frames is empty when there is nothing to draw.
-function makeGif(textValue, s) {
+function makeGif(textValue, s, encode = encodeGif) {
   const { fg, bg, cycle, invalid } = resolveColors(s);
   const frames = renderFrames({
     text: textValue,
@@ -473,13 +562,30 @@ function makeGif(textValue, s) {
     flash: s.flash,
     flashDelay: Math.max(20, +s.flashDelay || 50),
   });
-  return { frames, invalid, blob: frames.length ? encodeGif(frames, s.flash === 'rainbow') : null };
+  return { frames, invalid, blob: frames.length ? encode(frames, s.flash === 'rainbow') : null };
 }
+
+// localStorage is shared across codingman.cc, so only trust values this page knows
+let fileFormat = localStorage.getItem('textToSlackGif.format') === 'png' ? 'png' : 'gif';
+function setFormat(f) {
+  fileFormat = f;
+  localStorage.setItem('textToSlackGif.format', f);
+  for (const b of format.children) b.setAttribute('aria-pressed', b.value === f);
+  const suffix = f === 'png' ? 'Png' : 'Gif';
+  const t = STRINGS[document.documentElement.lang === 'en' ? 'en' : 'zh'];
+  // setLang re-reads data-i18n, so the labels follow later language switches too
+  for (const [el, key] of [[downloadLabel, `download${suffix}`], [formatHint, `formatHint${suffix}`]]) {
+    el.dataset.i18n = key;
+    el.textContent = t[key];
+  }
+  update();
+}
+format.addEventListener('click', e => { if (e.target.value) setFormat(e.target.value); });
 
 let url;
 function update() {
   const style = readStyle();
-  const gif = makeGif(text.value, style);
+  const gif = makeGif(text.value, style, fileFormat === 'png' ? encodePng : encodeGif);
   for (const b of presets.children) {
     const p = PRESETS[b.dataset.preset];
     b.setAttribute('aria-pressed', Object.keys(p).every(k => String(p[k]) === String(style[k]).trim()));
@@ -494,6 +600,7 @@ function update() {
   url = URL.createObjectURL(gif.blob);
   preview.src = url;
   download.href = url;
+  download.download = `output.${fileFormat}`;
   dim.textContent = `${gif.frames[0].width} × ${gif.frames[0].height}`;
   count.textContent = gif.frames.length;
   size.textContent = `${(gif.blob.size / 1024).toFixed(1)} KB`;
@@ -528,7 +635,7 @@ presets.addEventListener('click', e => {
 
 for (const el of Object.values(STYLE_INPUTS)) el.addEventListener('input', update);
 text.addEventListener('input', () => { update(); updateTiles(); });
-update();
+setFormat(fileFormat);
 updateTiles();
 
 // ponytail: one check — frame counts must match src/app.py's marquee math
